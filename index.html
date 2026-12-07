@@ -205,7 +205,7 @@ flowers.forEach((f, k) => {
   }, stemsG);
   const len = p.getTotalLength();
   p.style.strokeDasharray = len;
-  tw(f.stemStart, STEM_DUR, e => p.style.strokeDashoffset = (len * (1 - e)).toFixed(1), ease.inOut);
+  tw(f.stemStart, STEM_DUR, e => { p.style.strokeDashoffset = (len * (1 - e)).toFixed(1); p.style.opacity = e > 0 ? 1 : 0; }, ease.inOut);
 
   if (k % 2 === 0){
     const targetY = lerp(470, 585, rnd());
@@ -385,6 +385,7 @@ if (UCUSAN){
 
 /* ---- music ---- */
 const song = $("song");
+song.src = SARKI_BASLA > 0 ? `${SARKI}#t=${SARKI_BASLA}` : SARKI;   // dokunmadan önce yüklenmeye başlasın
 let actx = null, master = null, bus = null, boxOn = false, muted = false;
 function setupAudio(){
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -451,7 +452,7 @@ function startMusicBox(){
 function startMusic(){
   setupAudio();
   const segment = SARKI_BITIR > SARKI_BASLA;
-  song.src = SARKI_BASLA > 0 ? `${SARKI}#t=${SARKI_BASLA}` : SARKI;
+  if (SARKI_BASLA > 0 && song.readyState >= 1) song.currentTime = SARKI_BASLA;
   song.volume = 0;
   song.loop = !segment;
   if (SARKI_BASLA > 0) song.addEventListener("loadedmetadata", () => { song.currentTime = SARKI_BASLA; }, {once: true});
