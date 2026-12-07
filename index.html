@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mavi Şakayıklar</title>
+<meta name="claude:search" content="Bordo bir zemin üzerinde dalları tek tek büyüyen, ardından mavi şakayıkları açan animasyonlu bir çiçek buketi. Dokununca başlar, sonunda bir kalp belirir; arka planda müzik kutusu melodisi ya da eklenen şarkı çalar. Hediye niyetine kodlanmış dijital bir buket.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, quiet, a gift
+   IDEA: a hand-tied bouquet that grows while you watch
+   PICTURE: stems drawn one by one, blue peonies unfurling ring by ring
+   COLOUR and TYPE: deep bordeaux field, blue petals, ivory ribbon; Dancing Script
+   LAYOUT: one centred object filling the screen, two small round controls */
+:root{
+  color-scheme:dark;
+  --bg-1:#7d1a33; --bg-2:#4b0b1d; --bg-3:#22040c;
+  --ink:#f8ecf0;
+}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{
+  background:radial-gradient(ellipse 90% 80% at 50% 40%,var(--bg-1) 0%,var(--bg-2) 55%,var(--bg-3) 100%);
+  background-color:var(--bg-2);
+  color:var(--ink);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+#stage{position:fixed;inset:0}
+#bouquet{width:100%;height:100%;display:block}
+#sparkles{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.sp{position:absolute;bottom:-12px;border-radius:50%;background:#ffe3ec;box-shadow:0 0 6px 2px rgba(255,205,222,.55);opacity:0;animation:rise linear infinite;animation-play-state:paused}
+body.started .sp{animation-play-state:running}
+.pt{position:absolute;top:-30px;border-radius:60% 60% 50% 50% / 70% 70% 40% 40%;background:linear-gradient(160deg,#d6e6f7,#6e9ad0);opacity:0;animation:fall linear infinite;animation-play-state:paused}
+body.started .pt{animation-play-state:running}
+@keyframes fall{
+  0%{transform:translate(0,0) rotate(0);opacity:0}
+  10%{opacity:.85}
+  90%{opacity:.75}
+  100%{transform:translate(var(--dx),112vh) rotate(var(--r));opacity:0}
+}
+@keyframes rise{
+  0%{transform:translate(0,0);opacity:0}
+  12%{opacity:.85}
+  85%{opacity:.6}
+  100%{transform:translate(var(--dx),-108vh);opacity:0}
+}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 16px;text-align:center;cursor:pointer;z-index:5;transition:opacity 1.2s ease}
+#intro.hide{opacity:0;pointer-events:none}
+#intro h1{font-family:"Dancing Script",cursive;font-weight:700;font-size:clamp(36px,8vw,58px);line-height:1.1;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+#intro p{font-size:15px;opacity:.75;animation:pulse 1.9s ease-in-out infinite}
+#intro .bud{width:64px;height:64px}
+@keyframes pulse{50%{opacity:.35}}
+#controls{position:fixed;right:16px;bottom:16px;display:flex;gap:10px;z-index:4;opacity:0;transition:opacity 1s;pointer-events:none}
+#controls.on{opacity:1;pointer-events:auto}
+#controls button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:var(--ink);font-size:19px;line-height:1;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#controls button:focus-visible{outline:2px solid #bcd6f2;outline-offset:2px}
+#controls button.off{opacity:.45;text-decoration:line-through}
+@media (prefers-reduced-motion:reduce){.sp{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="bouquet" viewBox="0 0 600 920" preserveAspectRatio="xMidYMid meet" aria-label="Mavi şakayık buketi">
+    <defs id="defs"></defs>
+    <circle id="glow" cx="300" cy="330" r="320" fill="url(#glowGrad)" opacity="0"/>
+    <g id="sway">
+      <g id="paper"></g>
+      <g id="rimLeaves"></g>
+      <g id="fillers"></g>
+      <g id="stems"></g>
+      <g id="stemLeaves"></g>
+      <g id="bow"></g>
+      <g id="flowers"></g>
+      <g id="pearls"></g>
+    </g>
+    <text id="msg" x="300" y="868" text-anchor="middle" fill="#f8ecf0" opacity="0"
+          style="font-family:'Dancing Script',cursive;font-weight:700;font-size:46px"></text>
+  </svg>
+</div>
+<div id="sparkles"></div>
+
+<div id="intro" role="button" tabindex="0" aria-label="Başlat">
+  <svg class="bud" viewBox="-40 -40 80 80" aria-hidden="true">
+    <g fill="#7fa7d6" stroke="#2f5888" stroke-opacity=".4">
+      <circle r="18" fill="#9fc0e6"/>
+      <path d="M0,0 C-14,-8 -14,-30 0,-32 C14,-30 14,-8 0,0Z" transform="rotate(-30)"/>
+      <path d="M0,0 C-14,-8 -14,-30 0,-32 C14,-30 14,-8 0,0Z" transform="rotate(30)"/>
+      <path d="M0,0 C-14,-8 -14,-30 0,-32 C14,-30 14,-8 0,0Z" fill="#b9d3f0"/>
+    </g>
+  </svg>
+  <h1 id="introTitle"></h1>
+  <p>başlamak için dokun</p>
+</div>
+
+<div id="controls">
+  <button id="muteBtn" type="button" aria-label="Müziği kapat / aç">♪</button>
+  <button id="replayBtn" type="button" aria-label="Baştan oynat">↻</button>
+</div>
+
+<audio id="song" loop preload="auto"></audio>
+
+<script>
+{
+/* ======= Buradan kolayca değiştirebilirsin ======= */
+const GIRIS = "Senin için bir şey hazırladım";
+const MESAJ = ["💙"];
+const SARKI = "youtube_w1tN0ovh-jo_ses.webm";   // sayfanın yanındaki şarkı dosyası; bulunamazsa müzik kutusu melodisi çalar
+const SARKI_BASLA = 39;      // şarkının çalmaya başlayacağı saniye
+const SARKI_BITIR = 50;      // bu saniyeye gelince başa (SARKI_BASLA'ya) döner; 0 ise sonuna kadar çalar
+const ANIMASYON = "ucusan";  // "ucusan" = yapraklar dört bir yandan uçup çiçeği oluşturur, "klasik" = çiçekler yerinde açılır
+/* ================================================= */
+const MODE = location.hash === "#klasik" ? "klasik" : location.hash === "#ucusan" ? "ucusan" : ANIMASYON;
+const UCUSAN = MODE === "ucusan";
+window.addEventListener("hashchange", () => location.reload());
+/* ================================================= */
+
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = {
+  inOut: t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2,
+  out: t => 1 - Math.pow(1 - t, 3),
+  back: t => { const c1 = 1.3, c3 = c1 + 1; return 1 + c3*Math.pow(t - 1, 3) + c1*Math.pow(t - 1, 2); },
+  lin: t => t
+};
+
+const CX = 300, CY = 330, R = 175, WX = 1.12, GX = 300, GY = 620, BOTTOM = 800;
+const defs = $("defs");
+
+function grad(type, id, stops, attrs){
+  const g = el(type, Object.assign({id}, attrs || {}), defs);
+  stops.forEach(([o, c, op]) => el("stop", {offset: o, "stop-color": c, "stop-opacity": op == null ? 1 : op}, g));
+}
+const SHADES = [
+  {n:"a", base:"#2c5a92", mid:"#6e9ad0", tip:"#bcd5f1", line:"#22477a", core:"#e3eefa"},
+  {n:"b", base:"#4677ae", mid:"#8db4e0", tip:"#d6e6f7", line:"#305d8e", core:"#f2f7fd"},
+  {n:"c", base:"#21467a", mid:"#5885bd", tip:"#a2c2e8", line:"#183760", core:"#d2e2f4"},
+  {n:"d", base:"#86a6cb", mid:"#c4d8ee", tip:"#f4f8fd", line:"#6f90b6", core:"#ffffff"}
+];
+SHADES.forEach(s => {
+  grad("linearGradient", "pet-" + s.n, [[0, s.base], [.5, s.mid], [1, s.tip]], {x1:0, y1:1, x2:0, y2:0});
+  grad("radialGradient", "bud-" + s.n, [[0, s.tip], [.65, s.mid], [1, s.base]], {cx:.4, cy:.35, r:.7});
+});
+grad("linearGradient", "leaf", [[0, "#2c6539"], [.55, "#5c9c59"], [1, "#8fc683"]], {x1:0, y1:1, x2:0, y2:0});
+grad("radialGradient", "fshadow", [[0, "#12030a", .45], [.7, "#12030a", .18], [1, "#12030a", 0]]);
+grad("radialGradient", "glowGrad", [[0, "#ffc6d8", .26], [.6, "#ffc6d8", .07], [1, "#ffc6d8", 0]]);
+grad("radialGradient", "paperBack", [[0, "#a9c3dc"], [.55, "#c9dcee"], [1, "#eaf2fa"]], {gradientUnits:"userSpaceOnUse", cx:0, cy:0, r:250});
+grad("radialGradient", "paperFront", [[0, "#bcd3e8"], [.55, "#d9e7f4"], [1, "#f7fbff"]], {gradientUnits:"userSpaceOnUse", cx:0, cy:0, r:240});
+grad("linearGradient", "ribbon", [[0, "#fffaf3"], [.6, "#f1e6d8"], [1, "#dccab4"]], {x1:0, y1:0, x2:0, y2:1});
+grad("radialGradient", "pearl", [[0, "#ffffff"], [.6, "#eef1f5"], [1, "#b9c3cf"]], {cx:.35, cy:.3, r:.75});
+
+/* ---- animation engine ---- */
+const tweens = [];
+function tw(start, dur, fn, easing){ tweens.push({start, dur, fn, easing: easing || ease.out, last: -1}); }
+function resetAll(){ for (const k of tweens){ k.fn(k.easing(0), 0); k.last = 0; } }
+
+/* ---- flower layout (sunflower spiral inside a dome) ---- */
+const N = 19, flowers = [];
+for (let i = 0; i < N; i++){
+  const r = R * Math.sqrt((i + .5) / N), th = i * 2.39996 + .5;
+  const u = rnd();
+  flowers.push({
+    i, r,
+    x: CX + r * Math.cos(th) * WX,
+    y: CY + r * Math.sin(th) * .82,
+    dx: Math.cos(th), dy: Math.sin(th),
+    size: lerp(62, 50, r / R) * (.92 + rnd() * .16),
+    shade: SHADES[u < .32 ? 0 : u < .62 ? 1 : u < .8 ? 2 : 3]
+  });
+}
+[...flowers].sort((a, b) => a.x - b.x).forEach((f, k) => f.spread = lerp(-15, 15, k / (N - 1)));
+const stemOrder = [...flowers].sort((a, b) => Math.abs(a.x - CX) - Math.abs(b.x - CX));
+const STEM_DUR = 1500;
+stemOrder.forEach((f, k) => { f.stemStart = 250 + k * 115; f.bloomStart = 4100 + f.i * 170; });
+
+/* ---- stems ---- */
+const stemsG = $("stems"), stemLeavesG = $("stemLeaves");
+function leaf(parent, len, wid){
+  const g = el("g", {}, parent);
+  el("path", {d:`M0,0 C${wid},${-len*.28} ${wid*.85},${-len*.78} 0,${-len} C${-wid*.85},${-len*.78} ${-wid},${-len*.28} 0,0Z`, fill:"url(#leaf)", stroke:"#24502d", "stroke-width":.6, "stroke-opacity":.5}, g);
+  el("path", {d:`M0,-2 Q${wid*.12},${-len*.5} 0,${-len*.9}`, fill:"none", stroke:"#24502d", "stroke-width":.9, "stroke-opacity":.45}, g);
+  return g;
+}
+flowers.forEach((f, k) => {
+  const sx = GX + f.spread, gx = GX + f.spread * .3;
+  const c1x = gx + (f.x - gx) * .32, c1y = GY - (GY - f.y) * .5;
+  const light = 34 + rnd() * 12;
+  const p = el("path", {
+    d:`M${sx.toFixed(1)},${BOTTOM} L${gx.toFixed(1)},${GY} Q${c1x.toFixed(1)},${c1y.toFixed(1)} ${f.x.toFixed(1)},${f.y.toFixed(1)}`,
+    fill:"none", stroke:`hsl(${105 + rnd()*20},38%,${light}%)`, "stroke-width":3.4, "stroke-linecap":"round"
+  }, stemsG);
+  const len = p.getTotalLength();
+  p.style.strokeDasharray = len;
+  tw(f.stemStart, STEM_DUR, e => p.style.strokeDashoffset = (len * (1 - e)).toFixed(1), ease.inOut);
+
+  if (k % 2 === 0){
+    const targetY = lerp(470, 585, rnd());
+    let lo = 0, hi = len;
+    for (let s = 0; s < 22; s++){ const m = (lo + hi) / 2; if (p.getPointAtLength(m).y > targetY) lo = m; else hi = m; }
+    const a = p.getPointAtLength(lo), b = p.getPointAtLength(Math.min(len, lo + 3));
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    const side = (k / 2) % 2 ? 1 : -1;
+    const rot = ang + side * 58 + 90;
+    const lg = el("g", {}, stemLeavesG);
+    leaf(lg, 30 + rnd() * 12, 9 + rnd() * 3);
+    tw(f.stemStart + STEM_DUR * (lo / len) + 250, 650,
+       e => lg.setAttribute("transform", `translate(${a.x.toFixed(1)},${a.y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${e.toFixed(3)})`), ease.back);
+  }
+});
+
+/* ---- ribbon bow ---- */
+(function(){
+  const g = el("g", {}, $("bow"));
+  const st = {fill:"url(#ribbon)", stroke:"#c9b49a", "stroke-width":.8};
+  el("path", Object.assign({d:"M-3,4 C-8,30 -18,54 -30,86 L-20,81 L-13,92 C-6,62 0,34 5,6Z"}, st), g);
+  el("path", Object.assign({d:"M-3,4 C-8,30 -18,54 -30,86 L-20,81 L-13,92 C-6,62 0,34 5,6Z", transform:"scale(-1,1)"}, st), g);
+  el("rect", Object.assign({x:-14, y:-7, width:28, height:14, rx:3}, st), g);
+  ["", "scale(-1,1)"].forEach(t => {
+    const lg = el("g", {transform:t}, g);
+    el("path", Object.assign({d:"M-4,-2 C-24,-36 -68,-32 -62,-4 C-58,18 -24,14 -4,4Z"}, st), lg);
+    el("path", {d:"M-9,-1 C-24,-14 -42,-17 -53,-9", fill:"none", stroke:"#c9b49a", "stroke-width":.9, opacity:.7}, lg);
+  });
+  el("ellipse", Object.assign({rx:10, ry:9}, st), g);
+  tw(1300, 900, e => g.setAttribute("transform", `translate(${GX},${GY}) scale(${e.toFixed(3)})`), ease.back);
+})();
+
+/* ---- peonies ---- */
+const flowersG = $("flowers");
+function petal(L, W){
+  return `M0,0 C${-W*1.15},${-L*.3} ${-W*1.05},${-L*.92} ${-W*.45},${-L} Q${-W*.2},${-L*1.05} 0,${-L*.9} Q${W*.2},${-L*1.05} ${W*.45},${-L} C${W*1.05},${-L*.92} ${W*1.15},${-L*.3} 0,0Z`;
+}
+const RINGS = [
+  {n:6, L:1.0,  W:.7,  rot:-28},
+  {n:6, L:.84,  W:.68, rot:24},
+  {n:5, L:.66,  W:.66, rot:-20},
+  {n:5, L:.48,  W:.64, rot:30}
+];
+[...flowers].sort((a, b) => b.r - a.r).forEach(f => {
+  const s = f.shade, size = f.size;
+  const g = el("g", {transform:`translate(${f.x.toFixed(1)},${f.y.toFixed(1)})`}, flowersG);
+  const shadow = el("circle", {r:(size*1.12).toFixed(1), cy:(size*.1).toFixed(1), fill:"url(#fshadow)"}, g);
+  const bud = el("circle", {r:(size*.24).toFixed(1), fill:`url(#bud-${s.n})`}, g);
+  tw(f.stemStart + STEM_DUR - 200, 500, e => bud.setAttribute("transform", `scale(${e.toFixed(3)})`), ease.back);
+  tw(f.bloomStart, 900, e => shadow.setAttribute("opacity", e.toFixed(3)));
+  RINGS.forEach((rs, ri) => {
+    const rg = el("g", {}, g), off = rnd() * 360;
+    for (let j = 0; j < rs.n; j++){
+      const a = off + j * 360 / rs.n + (rnd() - .5) * 14;
+      const L = size * rs.L * (.9 + rnd() * .18), W = L * rs.W * (.9 + rnd() * .2);
+      const pp = el("path", {d:petal(L, W), fill:`url(#pet-${s.n})`, stroke:s.line, "stroke-width":.6, "stroke-opacity":.35, transform:`rotate(${a.toFixed(1)})`}, rg);
+      if (UCUSAN){
+        const a0 = rnd() * Math.PI * 2, dist = 520 + rnd() * 160;
+        const sx = 300 + Math.cos(a0) * dist - f.x, sy = 420 + Math.sin(a0) * dist * 1.1 - f.y;
+        const kx = (sx - sy) * .45, ky = (sy + sx) * .45;
+        const spin = (rnd() < .5 ? -1 : 1) * (240 + rnd() * 300);
+        tw(f.bloomStart - 900 + ri * 200 + j * 45 + rnd() * 120, 1700, e => {
+          const u = 1 - e, x = u*u*sx + 2*u*e*kx, y = u*u*sy + 2*u*e*ky;
+          pp.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(a + spin * u).toFixed(1)}) scale(${(.55 + .45 * e).toFixed(3)})`);
+          pp.setAttribute("opacity", clamp01(e * 5).toFixed(2));
+        }, ease.inOut);
+      }
+    }
+    if (!UCUSAN) tw(f.bloomStart + ri * 170, 1200,
+       e => rg.setAttribute("transform", `rotate(${(rs.rot * (1 - e)).toFixed(2)}) scale(${Math.max(0, e).toFixed(3)})`), ease.back);
+  });
+  const core = el("g", {}, g);
+  el("circle", {r:(size*.24).toFixed(1), fill:`url(#bud-${s.n})`}, core);
+  for (let j = 0; j < 7; j++) el("path", {d:petal(size*(.2 + rnd()*.06), size*.15), fill:`url(#pet-${s.n})`, stroke:s.line, "stroke-width":.5, "stroke-opacity":.35, transform:`rotate(${(j*51 + rnd()*25).toFixed(1)})`}, core);
+  for (let j = 0; j < 4; j++) el("path", {d:petal(size*.12, size*.1), fill:s.core, "fill-opacity":.85, transform:`rotate(${(j*90 + rnd()*30).toFixed(1)})`}, core);
+  tw(f.bloomStart + (UCUSAN ? 1000 : 700), 900, e => core.setAttribute("transform", `scale(${Math.max(0, e).toFixed(3)})`), ease.back);
+
+  if (f.r > R * .62){
+    [-24, 24].forEach(da => {
+      const ang = Math.atan2(f.dy * .82, f.dx) * 180 / Math.PI + 90 + da;
+      const px = f.x + f.dx * size * .55, py = f.y + f.dy * size * .45;
+      const lg = el("g", {}, $("rimLeaves"));
+      leaf(lg, 52 + rnd() * 16, 14 + rnd() * 4);
+      tw(f.bloomStart - 150, 800, e => lg.setAttribute("transform", `translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${Math.max(0, e).toFixed(3)})`), ease.back);
+    });
+  }
+});
+
+/* ---- baby's breath around the rim ---- */
+for (let k = 0; k < 14; k++){
+  const th = (-195 + k * 210 / 13) * Math.PI / 180;
+  const x = CX + (R + 30) * Math.cos(th) * WX, y = CY + (R + 30) * Math.sin(th) * .82;
+  const g = el("g", {}, $("fillers"));
+  for (let j = 0; j < 8; j++){
+    const a = rnd() * Math.PI * 2, d = rnd() * 13;
+    el("line", {x1:0, y1:0, x2:(Math.cos(a)*d).toFixed(1), y2:(Math.sin(a)*d).toFixed(1), stroke:"#6f9a64", "stroke-width":.7}, g);
+    el("circle", {cx:(Math.cos(a)*d).toFixed(1), cy:(Math.sin(a)*d).toFixed(1), r:(1.8 + rnd()*1.6).toFixed(1), fill:"#fffaf2"}, g);
+  }
+  tw(7000 + k * 70, 700, e => g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${Math.max(0, e).toFixed(3)})`), ease.back);
+}
+
+/* ---- pearls on top ---- */
+for (let k = 0; k < 12; k++){
+  const r = R * .92 * Math.sqrt((k + .5) / 12), th = k * 2.39996 + 1.7;
+  const x = CX + r * Math.cos(th) * WX, y = CY + r * Math.sin(th) * .82;
+  const c = el("circle", {cx:x.toFixed(1), cy:y.toFixed(1), r:4.6, fill:"url(#pearl)", stroke:"#8e9aa8", "stroke-width":.4}, $("pearls"));
+  tw(8300 + k * 90, 600, e => c.setAttribute("opacity", e.toFixed(3)));
+}
+
+/* ---- wrapping paper behind ---- */
+(function(){
+  const g = el("g", {}, $("paper"));
+  const P = (r, deg) => { const t = deg * Math.PI / 180; return [r * Math.cos(t) * WX, r * Math.sin(t) * .9]; };
+  const pts = arr => arr.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
+  el("polygon", {points:`-215,40 -30,${GY - CY - 4} 30,${GY - CY - 4} 215,40`, fill:"url(#paperBack)", opacity:.9}, g);
+  const layer = (from, to, step, tip, side, fill, beads) => {
+    for (let a = from; a <= to; a += step){
+      const poly = [P(70, a - 15), P(side, a - 11), P(tip, a), P(side, a + 11), P(70, a + 15)];
+      el("polygon", {points:pts(poly), fill, stroke:"rgba(255,255,255,.75)", "stroke-width":1, "stroke-linejoin":"round"}, g);
+      if (beads){
+        [[poly[1], poly[2]], [poly[2], poly[3]]].forEach(([p1, p2]) => {
+          for (let b = 0; b <= 6; b++) el("circle", {cx:lerp(p1[0], p2[0], b/6).toFixed(1), cy:lerp(p1[1], p2[1], b/6).toFixed(1), r:1.7, fill:"#ffffff"}, g);
+        });
+      }
+    }
+  };
+  layer(-200, 20, 20, 255, 198, "url(#paperBack)", false);
+  layer(-190, 10, 20, 236, 184, "url(#paperFront)", true);
+  tw(6700, 1800, e => {
+    g.setAttribute("transform", `translate(${CX},${CY}) scale(${lerp(.55, 1, e).toFixed(3)})`);
+    g.setAttribute("opacity", clamp01(e * 1.4).toFixed(3));
+  }, ease.out);
+})();
+
+/* ---- glow + message ---- */
+const glow = $("glow");
+tw(3000, 3000, e => glow.setAttribute("opacity", e.toFixed(3)), ease.inOut);
+const msg = $("msg");
+MESAJ.forEach((line, k) => { const t = el("tspan", {x:300, dy:k ? 44 : 0}, msg); t.textContent = line; });
+tw(UCUSAN ? 10300 : 9300, 1800, e => { msg.setAttribute("opacity", e.toFixed(3)); msg.setAttribute("transform", `translate(0,${(14 * (1 - e)).toFixed(2)})`); }, ease.out);
+
+resetAll();
+
+/* ---- main loop ---- */
+const swayG = $("sway");
+let t0 = null;
+function frame(now){
+  if (t0 === null) t0 = now;
+  const t = now - t0;
+  for (const k of tweens){
+    const p = clamp01((t - k.start) / k.dur);
+    if (p !== k.last){ k.fn(k.easing(p), p); k.last = p; }
+  }
+  const amp = Math.min(1, t / 8000) * .9;
+  swayG.setAttribute("transform", `rotate(${(Math.sin(t / 1700) * amp).toFixed(3)} ${GX} ${GY})`);
+  requestAnimationFrame(frame);
+}
+
+/* ---- sparkles ---- */
+const spBox = $("sparkles");
+for (let k = 0; k < 30; k++){
+  const d = document.createElement("i");
+  const size = 2 + Math.random() * 3.5;
+  d.className = "sp";
+  d.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size}px;animation-duration:${8 + Math.random()*9}s;animation-delay:${2 + Math.random()*12}s;--dx:${(Math.random()*80 - 40).toFixed(0)}px`;
+  spBox.appendChild(d);
+}
+if (UCUSAN){
+  for (let k = 0; k < 14; k++){
+    const d = document.createElement("i");
+    const s = 10 + Math.random() * 8;
+    d.className = "pt";
+    d.style.cssText = `left:${Math.random()*100}%;width:${s}px;height:${s*1.3}px;animation-duration:${9 + Math.random()*8}s;animation-delay:${11 + Math.random()*14}s;--dx:${(Math.random()*160 - 80).toFixed(0)}px;--r:${(Math.random()*720 - 360).toFixed(0)}deg`;
+    spBox.appendChild(d);
+  }
+}
+
+/* ---- music ---- */
+const song = $("song");
+let actx = null, master = null, bus = null, boxOn = false, muted = false;
+function setupAudio(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  actx = new AC();
+  actx.resume && actx.resume();
+  master = actx.createGain(); master.gain.value = 0; master.connect(actx.destination);
+  const conv = actx.createConvolver(), len = Math.floor(actx.sampleRate * 2.8);
+  const buf = actx.createBuffer(2, len, actx.sampleRate);
+  for (let c = 0; c < 2; c++){ const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, 3); }
+  conv.buffer = buf;
+  const wet = actx.createGain(); wet.gain.value = .35; conv.connect(wet); wet.connect(master);
+  const dry = actx.createGain(); dry.gain.value = .8; dry.connect(master);
+  bus = {dry, conv};
+}
+function note(midi, time, dur, vel){
+  const f = 440 * Math.pow(2, (midi - 69) / 12);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0, time);
+  g.gain.linearRampToValueAtTime(vel, time + .008);
+  g.gain.exponentialRampToValueAtTime(.0008, time + dur);
+  [[1, 1], [2, .28], [3.01, .06], [4.2, .035]].forEach(([m, a]) => {
+    const o = actx.createOscillator(), og = actx.createGain();
+    o.type = "sine"; o.frequency.value = f * m; og.gain.value = a;
+    o.connect(og); og.connect(g); o.start(time); o.stop(time + dur + .05);
+  });
+  g.connect(bus.dry); g.connect(bus.conv);
+}
+const BEAT = 60 / 74, BAR = BEAT * 4;
+const CHORDS = [[53,57,60,65],[57,60,64,69],[58,62,65,70],[55,60,64,67],[50,57,62,65],[57,60,64,69],[58,62,65,70],[55,60,64,67]];
+const MELODY = [
+  [[77,1.5],[76,.5],[77,1],[81,1]],
+  [[76,2],[72,1],[76,1]],
+  [[74,1.5],[72,.5],[70,1],[74,1]],
+  [[72,2],[67,1],[70,1]],
+  [[69,1.5],[74,.5],[77,1],[76,1]],
+  [[76,1.5],[74,.5],[72,2]],
+  [[74,1],[77,1],[76,1],[74,1]],
+  [[76,2],[72,2]]
+];
+const ARP = [0,2,1,3,2,1,3,2];
+let barNo = 0, barTime = 0;
+function scheduleBar(i, t){
+  const ch = CHORDS[i];
+  note(ch[0] - 12, t, 3.2, .22);
+  ARP.forEach((ix, k) => note(ch[ix], t + k * BEAT / 2, 1.6, .13));
+  let b = 0;
+  MELODY[i].forEach(([m, d]) => { note(m, t + b * BEAT, 2.4, .42); b += d; });
+}
+function scheduler(){
+  if (!boxOn) return;
+  if (barTime < actx.currentTime) barTime = actx.currentTime + .05;
+  while (barTime < actx.currentTime + .6){ scheduleBar(barNo % 8, barTime); barTime += BAR; barNo++; }
+}
+function startMusicBox(){
+  if (!actx) return;
+  boxOn = true;
+  barTime = actx.currentTime + .2;
+  master.gain.setValueAtTime(0, actx.currentTime);
+  master.gain.linearRampToValueAtTime(muted ? 0 : .32, actx.currentTime + 2.5);
+  scheduler();
+  setInterval(scheduler, 150);
+}
+function startMusic(){
+  setupAudio();
+  const segment = SARKI_BITIR > SARKI_BASLA;
+  song.src = SARKI_BASLA > 0 ? `${SARKI}#t=${SARKI_BASLA}` : SARKI;
+  song.volume = 0;
+  song.loop = !segment;
+  if (SARKI_BASLA > 0) song.addEventListener("loadedmetadata", () => { song.currentTime = SARKI_BASLA; }, {once: true});
+  song.addEventListener("ended", () => { song.currentTime = SARKI_BASLA; song.play().catch(() => {}); });
+  // bölümü döngüye al, başta ve sonda yumuşak geçiş yap
+  setInterval(() => {
+    if (song.paused) return;
+    const t = song.currentTime;
+    let v = .85 * clamp01((t - SARKI_BASLA) / 1.2 + .05);
+    if (segment){
+      if (t >= SARKI_BITIR || t < SARKI_BASLA - .5){ song.currentTime = SARKI_BASLA; v = 0; }
+      else v = Math.min(v, .85 * clamp01((SARKI_BITIR - t) / .8));
+    }
+    try { song.volume = v; } catch (err) {}
+  }, 80);
+  const pr = song.play();
+  if (pr && pr.catch) pr.catch(startMusicBox); else startMusicBox();
+}
+document.addEventListener("visibilitychange", () => {
+  if (!actx || !boxOn) return;
+  document.hidden ? actx.suspend() : actx.resume();
+});
+
+/* ---- controls ---- */
+const intro = $("intro"), controls = $("controls"), muteBtn = $("muteBtn");
+$("introTitle").textContent = GIRIS;
+let started = false;
+function start(){
+  if (started) return;
+  started = true;
+  intro.classList.add("hide");
+  document.body.classList.add("started");
+  setTimeout(() => controls.classList.add("on"), 1500);
+  try { startMusic(); } catch (err) {}
+  requestAnimationFrame(frame);
+}
+intro.addEventListener("click", start);
+intro.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); start(); } });
+muteBtn.addEventListener("click", () => {
+  muted = !muted;
+  muteBtn.classList.toggle("off", muted);
+  song.muted = muted;
+  if (master && boxOn){ master.gain.cancelScheduledValues(actx.currentTime); master.gain.setTargetAtTime(muted ? 0 : .32, actx.currentTime, .15); }
+});
+$("replayBtn").addEventListener("click", () => { resetAll(); t0 = null; });
+}
+</script>
+</body>
+</html>
